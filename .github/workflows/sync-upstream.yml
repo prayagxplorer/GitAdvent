@@ -1,0 +1,28 @@
+# Mirrors Ashutosh-2109/GitAdvent main onto this fork's main. Vercel deploys
+# gitadvent-api and gitadvent-ui from this fork's main, so every sync = a deploy.
+# This branch (sync) is the fork's default branch so the schedule survives the
+# force-sync of main. Don't push code to this fork; push to the upstream repo.
+#
+# If upstream ever changes files under .github/workflows/, GITHUB_TOKEN can't push
+# them: add a classic PAT with the `workflow` scope as the SYNC_TOKEN secret.
+name: Sync from upstream
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: sync-upstream
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Mirror upstream main
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
+        run: gh repo sync "$GITHUB_REPOSITORY" --source Ashutosh-2109/GitAdvent --branch main --force
