@@ -22,7 +22,14 @@ jobs:
   sync:
     runs-on: ubuntu-latest
     steps:
+      # Point main at upstream's exact commit (an exact mirror: no merge commits,
+      # and anything pushed to this fork by mistake is dropped). No-op when equal.
       - name: Mirror upstream main
         env:
           GH_TOKEN: ${{ secrets.SYNC_TOKEN || secrets.GITHUB_TOKEN }}
-        run: gh repo sync "$GITHUB_REPOSITORY" --source Ashutosh-2109/GitAdvent --branch main --force
+        run: |
+          upstream=$(gh api repos/Ashutosh-2109/GitAdvent/commits/main --jq .sha)
+          current=$(gh api "repos/$GITHUB_REPOSITORY/commits/main" --jq .sha)
+          if [ "$upstream" = "$current" ]; then echo "Already at $upstream"; exit 0; fi
+          gh api -X PATCH "repos/$GITHUB_REPOSITORY/git/refs/heads/main" -f sha="$upstream" -F force=true --jq .object.sha
+          echo "main: $current -> $upstream"
